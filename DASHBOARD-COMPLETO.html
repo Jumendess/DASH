@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>n8n Dashboard - Sistema Completo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #0f172a;
+  color: #f1f5f9;
+  overflow-x: hidden;
+}
+
+/* ========== DASHBOARD ========== */
+.app-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 260px;
+  background: #1e293b;
+  border-right: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+  left: 0;
+  top: 0;
+  z-index: 100;
+}
+
+.sidebar-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #334155;
+}
+
+.sidebar-logo {
+  font-size: 1.5rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 1rem 0;
+  overflow-y: auto;
+}
+
+.nav-item {
+  padding: 0.875rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-left: 3px solid transparent;
+  font-weight: 500;
+}
+
+.nav-item:hover {
+  background: rgba(6, 182, 212, 0.1);
+  color: #06b6d4;
+}
+
+.nav-item.active {
+  background: rgba(6, 182, 212, 0.15);
+  color: #06b6d4;
+  border-left-color: #06b6d4;
+}
+
+.sidebar-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #334155;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.user-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.user-details {
+  flex: 1;
+}
+
+.user-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #f1f5f9;
+}
+
+.user-role {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+/* Main Content */
+.main-content {
+  margin-left: 260px;
+  flex: 1;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page-title {
+  font-size: 2rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.page-subtitle {
+  color: #94a3b8;
+  margin-top: 0.25rem;
+}
+
+.page-content {
+  display: none;
+}
+
+.page-content.active {
+  display: block;
+  animation: fadeIn 0.3s;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 1.5rem;
+  transition: all 0.3s;
+}
+
+.stat-card:hover {
+  border-color: #06b6d4;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(6, 182, 212, 0.15);
+}
+
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.stat-icon.blue { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
+.stat-icon.green { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+.stat-icon.red { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #f1f5f9;
+  line-height: 1;
+}
+
+.stat-label {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+
+.stat-extra {
+  color: #64748b;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* Charts */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.chart-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  padding: 1.5rem;
+}
+
+.chart-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  color: #f1f5f9;
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+}
+
+/* Table */
+.table-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.table-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.table-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #f1f5f9;
+}
+
+.table-filters {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.filter-btn {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.filter-btn:hover {
+  border-color: #06b6d4;
+  color: #06b6d4;
+}
+
+.filter-btn.active {
+  background: rgba(6, 182, 212, 0.15);
+  border-color: #06b6d4;
+  color: #06b6d4;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead {
+  background: rgba(15, 23, 42, 0.5);
+  border-bottom: 1px solid #334155;
+}
+
+th {
+  padding: 1rem 1.5rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+td {
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #334155;
+  color: #f1f5f9;
+  font-size: 0.875rem;
+}
+
+tbody tr {
+  transition: background 0.2s;
+}
+
+tbody tr:hover {
+  background: rgba(6, 182, 212, 0.05);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.badge.success {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.badge.error {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Toggle Switch */
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #475569;
+  border-radius: 34px;
+  transition: 0.3s;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+
+input:checked + .toggle-slider {
+  background: #22c55e;
+}
+
+input:checked + .toggle-slider:before {
+  transform: translateX(20px);
+}
+
+/* Loading */
+.loading {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: #fff;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    position: relative;
+  }
+  
+  .main-content {
+    margin-left: 0;
+  }
+  
+  .stats-grid,
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .table-wrapper {
+    overflow-x: scroll;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ========== DASHBOARD ========== -->
+<div id="appContainer" class="app-container">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">🔷 Dashboard n8n</div>
+    </div>
+    
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="home">
+        <span>📊</span>
+        <span>Visão Geral</span>
+      </div>
+      <div class="nav-item" data-page="workflows">
+        <span>⚙️</span>
+        <span>Workflows</span>
+      </div>
+      <div class="nav-item" data-page="executions">
+        <span>📋</span>
+        <span>Execuções</span>
+      </div>
+    </nav>
+    
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">A</div>
+        <div class="user-details">
+          <div class="user-name">Administrador</div>
+          <div class="user-role">Admin</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- HOME PAGE -->
+    <div id="homePage" class="page-content active">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Visão Geral</h1>
+          <p class="page-subtitle">Métricas e estatísticas em tempo real</p>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon blue">📊</div>
+          </div>
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">Total de Execuções</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon green">✅</div>
+          </div>
+          <div class="stat-value" id="statSuccess">0</div>
+          <div class="stat-label">Execuções com Sucesso</div>
+          <div class="stat-extra" id="statSuccessRate">Taxa: 0%</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon red">❌</div>
+          </div>
+          <div class="stat-value" id="statErrors">0</div>
+          <div class="stat-label">Erros</div>
+          <div class="stat-extra" id="statErrorRate">Taxa: 0%</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-icon purple">⚙️</div>
+          </div>
+          <div class="stat-value" id="statActive">0</div>
+          <div class="stat-label">Workflows Ativos</div>
+          <div class="stat-extra" id="statTotalWf">de 0 totais</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3 class="chart-title">Execuções nas últimas 24h</h3>
+          <div class="chart-container">
+            <canvas id="chartExec"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3 class="chart-title">Top 5 Workflows</h3>
+          <div class="chart-container">
+            <canvas id="chartTop"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Executions Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <h3 class="table-title">Execuções Recentes</h3>
+          <div class="table-filters">
+            <button class="filter-btn active" onclick="filterExec('all')">Todas</button>
+            <button class="filter-btn" onclick="filterExec('success')">Sucesso</button>
+            <button class="filter-btn" onclick="filterExec('error')">Erros</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Workflow</th>
+                <th>Status</th>
+                <th>Duração</th>
+                <th>Executado</th>
+              </tr>
+            </thead>
+            <tbody id="execTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKFLOWS PAGE -->
+    <div id="workflowsPage" class="page-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Workflows</h1>
+          <p class="page-subtitle">Gerenciar e monitorar workflows</p>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3 class="table-title">Lista de Workflows</h3>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Status</th>
+                <th>Execuções</th>
+                <th>Última Execução</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="workflowsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXECUTIONS PAGE -->
+    <div id="executionsPage" class="page-content">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Todas as Execuções</h1>
+          <p class="page-subtitle">Histórico completo de execuções</p>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3 class="table-title">Lista Completa</h3>
+          <div class="table-filters">
+            <button class="filter-btn active" onclick="filterFullExec('all')">Todas</button>
+            <button class="filter-btn" onclick="filterFullExec('success')">Sucesso</button>
+            <button class="filter-btn" onclick="filterFullExec('error')">Erros</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Workflow</th>
+                <th>Status</th>
+                <th>Duração</th>
+                <th>Início</th>
+                <th>Fim</th>
+              </tr>
+            </thead>
+            <tbody id="execFullTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+// ========== CONFIGURAÇÃO ==========
+const CONFIG = {
+  N8N_URL: 'https://criadordigital-n8n-editor.muknxc.easypanel.host',
+  N8N_API_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NTZhZDJjMC1jMmYxLTRiNDktYmY1Mi1kMmU2MTdhMmExOTgiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzY2MDg1MTM4fQ.G8jHre6vjBaS_xZjwdqxTl46p8h7n6YAIBuuAg5Glto'
+};
+
+// State
+let appData = {
+  workflows: [],
+  executions: [],
+  charts: {}
+};
+
+// ========== DATA ==========
+async function loadData() {
+  try {
+    const [workflowsRes, executionsRes] = await Promise.all([
+      fetch(CONFIG.N8N_URL + '/api/v1/workflows', {
+        headers: { 'X-N8N-API-KEY': CONFIG.N8N_API_KEY }
+      }),
+      fetch(CONFIG.N8N_URL + '/api/v1/executions?limit=100', {
+        headers: { 'X-N8N-API-KEY': CONFIG.N8N_API_KEY }
+      })
+    ]);
+    
+    const workflowsData = await workflowsRes.json();
+    const executionsData = await executionsRes.json();
+    
+    appData.workflows = workflowsData.data || [];
+    appData.executions = executionsData.data || [];
+    
+    renderAll();
+  } catch (error) {
+    console.error('Erro ao carregar dados:', error);
+    alert('Erro ao carregar dados do n8n. Verifique a URL e API Key.');
+  }
+}
+
+function renderAll() {
+  renderStats();
+  renderCharts();
+  renderExecutionsTable();
+  renderWorkflowsTable();
+  renderFullExecutionsTable();
+}
+
+function renderStats() {
+  const total = appData.executions.length;
+  const success = appData.executions.filter(e => e.status === 'success').length;
+  const errors = appData.executions.filter(e => e.status === 'error').length;
+  const active = appData.workflows.filter(w => w.active).length;
+  
+  const successRate = total > 0 ? ((success / total) * 100).toFixed(1) : '0';
+  const errorRate = total > 0 ? ((errors / total) * 100).toFixed(1) : '0';
+  
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statSuccess').textContent = success;
+  document.getElementById('statSuccessRate').textContent = 'Taxa: ' + successRate + '%';
+  document.getElementById('statErrors').textContent = errors;
+  document.getElementById('statErrorRate').textContent = 'Taxa: ' + errorRate + '%';
+  document.getElementById('statActive').textContent = active;
+  document.getElementById('statTotalWf').textContent = 'de ' + appData.workflows.length + ' totais';
+}
+
+function renderCharts() {
+  // Gráfico de execuções 24h
+  const hourlyData = new Array(24).fill(0);
+  const last24h = appData.executions.filter(e => {
+    const execTime = new Date(e.startedAt || e.createdAt).getTime();
+    return (Date.now() - execTime) < 86400000;
+  });
+  last24h.forEach(e => {
+    const hour = new Date(e.startedAt || e.createdAt).getHours();
+    hourlyData[hour]++;
+  });
+  
+  const ctx1 = document.getElementById('chartExec');
+  if (appData.charts.exec) appData.charts.exec.destroy();
+  appData.charts.exec = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels: Array.from({length: 24}, (_, i) => i + 'h'),
+      datasets: [{
+        data: hourlyData,
+        borderColor: '#06b6d4',
+        backgroundColor: 'rgba(6,182,212,0.1)',
+        tension: 0.4,
+        fill: true,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+      }
+    }
+  });
+  
+  // Gráfico Top 5
+  const wc = {};
+  appData.executions.forEach(e => wc[e.workflowId] = (wc[e.workflowId] || 0) + 1);
+  const top = Object.entries(wc).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const names = top.map(([id]) => {
+    const w = appData.workflows.find(w => w.id === id);
+    return w ? w.name : 'Workflow';
+  });
+  const vals = top.map(([_, c]) => c);
+  
+  const ctx2 = document.getElementById('chartTop');
+  if (appData.charts.top) appData.charts.top.destroy();
+  appData.charts.top = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: names,
+      datasets: [{
+        data: vals,
+        backgroundColor: ['rgba(6,182,212,0.8)', 'rgba(139,92,246,0.8)', 'rgba(34,197,94,0.8)', 'rgba(251,191,36,0.8)', 'rgba(239,68,68,0.8)']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+      }
+    }
+  });
+}
+
+function renderExecutionsTable() {
+  const tbody = document.getElementById('execTableBody');
+  tbody.innerHTML = appData.executions.slice(0, 30).map(e => {
+    const w = appData.workflows.find(wf => wf.id === e.workflowId);
+    const name = w ? w.name : 'Workflow';
+    const isSuccess = e.status === 'success';
+    const statusText = isSuccess ? 'Sucesso' : 'Erro';
+    const statusClass = isSuccess ? 'success' : 'error';
+    const start = new Date(e.startedAt || e.createdAt);
+    const end = e.stoppedAt ? new Date(e.stoppedAt) : null;
+    const dur = end ? Math.round((end - start) / 1000) + 's' : '-';
+    const diff = Math.floor((Date.now() - start) / 1000);
+    const ago = diff < 60 ? diff + 's' : diff < 3600 ? Math.floor(diff / 60) + 'm' : diff < 86400 ? Math.floor(diff / 3600) + 'h' : Math.floor(diff / 86400) + 'd';
+    return `<tr class="row-${e.status}"><td><b>${name}</b></td><td><span class="badge ${statusClass}"><span class="dot"></span>${statusText}</span></td><td>${dur}</td><td style="color:#94a3b8">${ago} atrás</td></tr>`;
+  }).join('');
+}
+
+function renderWorkflowsTable() {
+  const tbody = document.getElementById('workflowsTableBody');
+  tbody.innerHTML = appData.workflows.map(w => {
+    const execCount = appData.executions.filter(e => e.workflowId === w.id).length;
+    const lastExec = appData.executions.find(e => e.workflowId === w.id);
+    const lastTime = lastExec ? formatTime(new Date(lastExec.startedAt || lastExec.createdAt)) : '-';
+    return `<tr>
+      <td><b>${w.name}</b></td>
+      <td><span class="badge ${w.active ? 'success' : 'error'}">${w.active ? 'Ativo' : 'Inativo'}</span></td>
+      <td>${execCount}</td>
+      <td style="color:#94a3b8">${lastTime}</td>
+      <td>
+        <label class="toggle-switch">
+          <input type="checkbox" ${w.active ? 'checked' : ''} onchange="toggleWorkflow('${w.id}', this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFullExecutionsTable() {
+  const tbody = document.getElementById('execFullTableBody');
+  tbody.innerHTML = appData.executions.map(e => {
+    const w = appData.workflows.find(wf => wf.id === e.workflowId);
+    const name = w ? w.name : 'Workflow';
+    const isSuccess = e.status === 'success';
+    const statusText = isSuccess ? 'Sucesso' : 'Erro';
+    const statusClass = isSuccess ? 'success' : 'error';
+    const start = new Date(e.startedAt || e.createdAt);
+    const end = e.stoppedAt ? new Date(e.stoppedAt) : null;
+    const dur = end ? Math.round((end - start) / 1000) + 's' : '-';
+    return `<tr class="full-row-${e.status}">
+      <td><b>${name}</b></td>
+      <td><span class="badge ${statusClass}"><span class="dot"></span>${statusText}</span></td>
+      <td>${dur}</td>
+      <td style="color:#94a3b8">${formatDateTime(start)}</td>
+      <td style="color:#94a3b8">${end ? formatDateTime(end) : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function toggleWorkflow(workflowId, active) {
+  try {
+    await fetch(CONFIG.N8N_URL + '/api/v1/workflows/' + workflowId, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-N8N-API-KEY': CONFIG.N8N_API_KEY
+      },
+      body: JSON.stringify({ active })
+    });
+    loadData();
+  } catch (error) {
+    alert('Erro ao atualizar workflow');
+    console.error(error);
+  }
+}
+
+// ========== NAVIGATION ==========
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const page = item.dataset.page;
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+    document.getElementById(page + 'Page').classList.add('active');
+  });
+});
+
+// ========== FILTERS ==========
+function filterExec(status) {
+  document.querySelectorAll('#homePage .filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('#execTableBody tr').forEach(r => {
+    r.style.display = status === 'all' || r.className.includes(status) ? '' : 'none';
+  });
+}
+
+function filterFullExec(status) {
+  document.querySelectorAll('#executionsPage .filter-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('#execFullTableBody tr').forEach(r => {
+    r.style.display = status === 'all' || r.className.includes(status) ? '' : 'none';
+  });
+}
+
+// ========== UTILS ==========
+function formatTime(date) {
+  const diff = Math.floor((Date.now() - date) / 1000);
+  if (diff < 60) return diff + 's atrás';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm atrás';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h atrás';
+  return Math.floor(diff / 86400) + 'd atrás';
+}
+
+function formatDateTime(date) {
+  return date.toLocaleString('pt-BR', { 
+    day: '2-digit', 
+    month: '2-digit', 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+}
+
+// ========== INIT ==========
+loadData();
+
+// Auto-refresh a cada 30 segundos
+setInterval(loadData, 30000);
+</script>
+
+</body>
+</html>
